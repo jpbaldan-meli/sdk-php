@@ -280,7 +280,20 @@ final class PaymentCredentialOnFileUnitTest extends TestCase
             'colon in name' => [['X-Bad:Name' => 'value']],
             'line break in name' => [["X-Bad\nName" => 'value']],
             'line break in value' => [['X-Expand-Response-Nodes' => "gateway.reference\nX-Injected 1"]],
+            'line break in list line' => [["X-Expand-Response-Nodes: gateway.reference\r\nX-Injected: 1"]],
+            'line break in header-line value' => [['expand' => "X-Expand-Response-Nodes: a\r\nX-Injected: 1"]],
         ];
+    }
+
+    public function testUrlValueWithStringKeyIsSentAsKeyValue(): void
+    {
+        $this->http_client->respondWith(['id' => 11]);
+        $options = new RequestOptions(null, null, ['X-Callback' => 'https://example.com/hook']);
+
+        (new PaymentClient())->get(11, $options);
+
+        $headers = $this->http_client->lastRequest()->getHeaders();
+        $this->assertSame(['X-Callback: https://example.com/hook'], $this->headerLines($headers, 'X-Callback'));
     }
 
     /** @param array<int|string,string> $custom_headers */

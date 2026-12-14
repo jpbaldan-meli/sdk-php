@@ -116,11 +116,15 @@ class MercadoPagoClient
         $lines = [];
         foreach ($custom_headers as $name => $value) {
             if (is_int($name) || $this->isHeaderLine($value)) {
+                $value = (string) $value;
+                if (preg_match('/[\r\n\0]/', $value)) {
+                    throw new \InvalidArgumentException("Invalid custom header: header lines must not contain line breaks.");
+                }
                 $lines[] = $value;
                 continue;
             }
             $value = (string) $value;
-            if (trim($name) === '' || preg_match('/[:\r\n]/', $name) || preg_match('/[\r\n]/', $value)) {
+            if (trim($name) === '' || preg_match('/[:\r\n\0]/', $name) || preg_match('/[\r\n\0]/', $value)) {
                 throw new \InvalidArgumentException("Invalid custom header: names must be non-empty without ':' or line breaks, and values must not contain line breaks.");
             }
             $lines[] = trim($name) . ': ' . $value;
@@ -128,10 +132,13 @@ class MercadoPagoClient
         return $lines;
     }
 
-    /** Whether the value already is a "Name: value" header line (RFC 9110 token followed by ':'). */
+    /**
+     * Whether the value already is a "Name: value" header line (RFC 9110 token followed by ':').
+     * A ':' followed by '//' (e.g. "https://...") is a URL value, not a header line.
+     */
     private function isHeaderLine($value): bool
     {
-        return is_string($value) && preg_match("/^[A-Za-z0-9!#$%&'*+.^_`|~-]+[ \t]*:/", $value) === 1;
+        return is_string($value) && preg_match("/^[A-Za-z0-9!#$%&'*+.^_`|~-]+[ \t]*:(?!\/\/)/", $value) === 1;
     }
 
     private function addDefaultHeaders(string $method, array $headers, ?RequestOptions $request_options = null): array

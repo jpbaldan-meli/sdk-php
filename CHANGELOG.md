@@ -16,7 +16,7 @@ This project follows Keep a Changelog and Semantic Versioning.
 ### Fixed
 - `RequestOptions::setCustomHeaders()`: `'Name' => 'value'` entries are now sent as real `Name: value` headers. Before, only the value was sent, so the header was lost, and a mapped `X-Idempotency-Key` could raise a `TypeError`. Custom `X-Idempotency-Key` and `X-Platform-Id` in a map now take precedence over the SDK defaults.
 - Backward compatible: values already written as a header line (`'Name: value'`) are sent unchanged, whatever their key (e.g. `['idem' => 'X-Idempotency-Key: k']`).
-- `InvalidArgumentException` is thrown when the request is sent if a `'Name' => 'value'` entry has an empty name, `:` or a line break in the name, or a line break in the value.
+- `InvalidArgumentException` is thrown when the request is sent if any custom header line contains a line break, or if a `'Name' => 'value'` entry has an empty name or `:` in the name.
 
 ### Deprecated
 - `ExpandedGatewayReference::$network_data`: the API does not return `network_data` in `expanded.gateway.reference`; read `network_transaction_id` and `network_transaction_link_id`. Kept for compatibility.

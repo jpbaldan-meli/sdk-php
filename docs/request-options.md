@@ -12,7 +12,7 @@ $options->setCustomHeaders([
 ]);
 ```
 
-Custom headers accept complete header strings (`'Name: value'`) and, since 3.18.0, `name => value` pairs; both can be combined in one array. A value already written as a header line is sent unchanged, whatever its key; any other `name => value` entry is sent as `Name: value`. For those entries the SDK throws `InvalidArgumentException` when the request is sent if the name is empty or contains `:` or a line break, or if the value contains a line break. The retry policy supports a maximum of three attempts by default, configurable retry status codes, bounded backoff, optional jitter, and an `onRetry` callback. Use the callback for sanitized telemetry, not to make another SDK call.
+Custom headers accept complete header strings (`'Name: value'`) and, since 3.18.0, `name => value` pairs; both can be combined in one array. A value already written as a header line is sent unchanged, whatever its key (a URL value such as `https://...` is not treated as a header line); any other `name => value` entry is sent as `Name: value`. The SDK throws `InvalidArgumentException` when the request is sent if any header line contains a line break, or if a `name => value` entry has an empty name or `:` in the name. The retry policy supports a maximum of three attempts by default, configurable retry status codes, bounded backoff, optional jitter, and an `onRetry` callback. Use the callback for sanitized telemetry, not to make another SDK call.
 
 ```php
 $options->setCustomHeaders([
