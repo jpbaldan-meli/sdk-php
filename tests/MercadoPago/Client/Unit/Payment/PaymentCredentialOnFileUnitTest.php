@@ -15,6 +15,7 @@ use MercadoPago\Resources\Payment\NetworkData;
 use MercadoPago\Resources\Payment\SubscriptionSequence;
 use MercadoPago\Resources\Payment\TransactionData;
 use MercadoPago\Resources\Payment\TransactionDataReference;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,10 +50,11 @@ final class PaymentCredentialOnFileUnitTest extends TestCase
         $this->assertSame('Io20sTh_QtWjHMkJ047gmw', $reference->network_transaction_link_id);
     }
 
-    public function testExpandedGatewayReferenceHasNoNetworkData(): void
+    public function testExpandedGatewayReferenceKeepsDeprecatedNetworkData(): void
     {
-        $this->assertFalse(property_exists(ExpandedGatewayReference::class, 'network_data'));
-        $this->assertArrayNotHasKey('network_data', (new ExpandedGatewayReference())->getMap());
+        $property = new \ReflectionProperty(ExpandedGatewayReference::class, 'network_data');
+        $this->assertStringContainsString('@deprecated', (string) $property->getDocComment());
+        $this->assertSame(NetworkData::class, (new ExpandedGatewayReference())->getMap()['network_data']);
     }
 
     public function testVisaPayloadWithoutLinkIdLeavesItNull(): void
@@ -225,6 +227,70 @@ final class PaymentCredentialOnFileUnitTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         (new PaymentClient())->get(7, $options);
+    }
+
+    /**
+     * @return array<string,array{0:array<int|string,string>,1:string}>
+     */
+    public static function idempotencyKeyFormats(): array
+    {
+        return [
+            'list line' => [['X-Idempotency-Key: k-list'], 'X-Idempotency-Key: k-list'],
+            'capitalized map' => [['X-Idempotency-Key' => 'k-map'], 'X-Idempotency-Key: k-map'],
+            'lowercase map' => [['x-idempotency-key' => 'k-lower'], 'x-idempotency-key: k-lower'],
+            'descriptive key with full line' => [['idem' => 'X-Idempotency-Key: k-line'], 'X-Idempotency-Key: k-line'],
+        ];
+    }
+
+    /** @param array<int|string,string> $custom_headers */
+    #[DataProvider('idempotencyKeyFormats')]
+    public function testCallerIdempotencyKeyIsUsedInEveryFormat(array $custom_headers, string $expected): void
+    {
+        $this->http_client->respondWith(['id' => 8]);
+
+        (new PaymentClient())->create(['transaction_amount' => 10], new RequestOptions(null, null, $custom_headers));
+
+        $headers = $this->http_client->lastRequest()->getHeaders();
+        $this->assertSame([$expected], $this->headerLines($headers, 'X-Idempotency-Key'));
+    }
+
+    public function testHeaderLineValueWithStringKeyIsSentUnchanged(): void
+    {
+        $this->http_client->respondWith(['id' => 9]);
+        $options = new RequestOptions(null, null, [
+            'expand' => 'X-Expand-Response-Nodes: gateway.reference',
+            'X-Platform-Id' => 'custom-platform',
+        ]);
+
+        (new PaymentClient())->get(9, $options);
+
+        $headers = $this->http_client->lastRequest()->getHeaders();
+        $this->assertSame('X-Expand-Response-Nodes: gateway.reference', $headers[0]);
+        $this->assertSame(['X-Platform-Id: custom-platform'], $this->headerLines($headers, 'X-Platform-Id'));
+        $this->assertEmpty($this->headerLines($headers, 'expand'));
+    }
+
+    /**
+     * @return array<string,array{0:array<int|string,string>}>
+     */
+    public static function invalidKeyValueHeaders(): array
+    {
+        return [
+            'empty name' => [[' ' => 'value']],
+            'colon in name' => [['X-Bad:Name' => 'value']],
+            'line break in name' => [["X-Bad\nName" => 'value']],
+            'line break in value' => [['X-Expand-Response-Nodes' => "gateway.reference\nX-Injected 1"]],
+        ];
+    }
+
+    /** @param array<int|string,string> $custom_headers */
+    #[DataProvider('invalidKeyValueHeaders')]
+    public function testInvalidKeyValueHeaderIsRejectedOnSend(array $custom_headers): void
+    {
+        $options = new RequestOptions(null, null, $custom_headers);
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new PaymentClient())->get(10, $options);
     }
 
     /** @return list<string> */

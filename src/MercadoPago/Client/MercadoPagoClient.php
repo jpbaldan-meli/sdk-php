@@ -99,18 +99,23 @@ class MercadoPagoClient
     /**
      * Converts custom headers into the "Name: value" lines the HTTP transport expects.
      *
-     * Accepts list entries ("Name: value", passed through unchanged) and associative
-     * entries (name => value), in any combination, preserving their order.
+     * - A value that is already a header line ("Name: value") is passed through unchanged,
+     *   whatever its key (numeric or string), exactly as in versions before 3.18.0.
+     * - Any other value with a string key is sent as "Key: value".
+     * - Any other value with a numeric key is passed through unchanged, as before.
+     *
+     * Order is preserved. Only entries built as "Key: value" are validated.
      *
      * @param array<int|string,string> $custom_headers
      * @return list<string>
-     * @throws \InvalidArgumentException When an associative entry has an invalid name or a value with line breaks.
+     * @throws \InvalidArgumentException When an entry built as "Key: value" has an empty name,
+     *         a name containing ':' or line breaks, or a value containing line breaks.
      */
     private function normalizeCustomHeaders(array $custom_headers): array
     {
         $lines = [];
         foreach ($custom_headers as $name => $value) {
-            if (is_int($name)) {
+            if (is_int($name) || $this->isHeaderLine($value)) {
                 $lines[] = $value;
                 continue;
             }
@@ -121,6 +126,12 @@ class MercadoPagoClient
             $lines[] = trim($name) . ': ' . $value;
         }
         return $lines;
+    }
+
+    /** Whether the value already is a "Name: value" header line (RFC 9110 token followed by ':'). */
+    private function isHeaderLine($value): bool
+    {
+        return is_string($value) && preg_match("/^[A-Za-z0-9!#$%&'*+.^_`|~-]+[ \t]*:/", $value) === 1;
     }
 
     private function addDefaultHeaders(string $method, array $headers, ?RequestOptions $request_options = null): array

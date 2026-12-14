@@ -7,17 +7,19 @@ This project follows Keep a Changelog and Semantic Versioning.
 ## [3.18.0] - 2026-12-08
 
 ### Added
-- **Credential-on-file network identifiers**: `ExpandedGatewayReference::$network_transaction_link_id` keeps the Mastercard link id returned in `expanded.gateway.reference` when the request sends `X-Expand-Response-Nodes: gateway.reference`.
-- **Credential-on-file subscription fields**: `TransactionData` now keeps `subscription_id`, `subscription_sequence` (`SubscriptionSequence`), `invoice_period` (`InvoicePeriod`), and `billing_date`.
-- **Point of interaction location**: `PointOfInteraction::$location` (`Location`, with `state_id` and `source`) keeps the optional state or province returned for tax classification. Requests already pass `point_of_interaction.location` through unchanged.
-- **Examples**: customer-initiated, recurring, and unscheduled credential-on-file payments in `examples/Payment/`.
-- **Release check**: a unit test keeps the CHANGELOG release, `MercadoPagoConfig::$CURRENT_VERSION`, `composer.json`, the Packagist badge, and the README install command in sync.
+- `ExpandedGatewayReference::$network_transaction_link_id`: Mastercard link id from `expanded.gateway.reference` (requires `X-Expand-Response-Nodes: gateway.reference`).
+- `TransactionData`: `subscription_id`, `subscription_sequence` (`SubscriptionSequence`), `invoice_period` (`InvoicePeriod`), and `billing_date`.
+- `PointOfInteraction::$location` (`Location`: `state_id`, `source`).
+- Credential-on-file examples (customer-initiated, recurring, unscheduled) in `examples/Payment/`.
+- Unit test that keeps CHANGELOG, `MercadoPagoConfig::$CURRENT_VERSION`, `composer.json`, badge, and README install command in sync.
 
 ### Fixed
-- `RequestOptions::setCustomHeaders()` now accepts `name => value` pairs as documented, in addition to `"Name: value"` lines. Previously a map was sent as malformed header lines (only the value) and a mapped `X-Idempotency-Key` raised a `TypeError`. Name => value entries containing line breaks are rejected with `InvalidArgumentException`.
+- `RequestOptions::setCustomHeaders()`: `'Name' => 'value'` entries are now sent as real `Name: value` headers. Before, only the value was sent, so the header was lost, and a mapped `X-Idempotency-Key` could raise a `TypeError`. Custom `X-Idempotency-Key` and `X-Platform-Id` in a map now take precedence over the SDK defaults.
+- Backward compatible: values already written as a header line (`'Name: value'`) are sent unchanged, whatever their key (e.g. `['idem' => 'X-Idempotency-Key: k']`).
+- `InvalidArgumentException` is thrown when the request is sent if a `'Name' => 'value'` entry has an empty name, `:` or a line break in the name, or a line break in the value.
 
-### Removed
-- `ExpandedGatewayReference::$network_data`: the Payments API never returns `network_data` inside `expanded.gateway.reference`, so this property was always `null`. Breaking only for code that reads this property; there is no runtime value change. Read `network_transaction_id` and `network_transaction_link_id` instead. `point_of_interaction.transaction_data.network_data` (request) and `forward_data` are unchanged.
+### Deprecated
+- `ExpandedGatewayReference::$network_data`: the API does not return `network_data` in `expanded.gateway.reference`; read `network_transaction_id` and `network_transaction_link_id`. Kept for compatibility.
 
 ## [3.17.0] - 2026-12-01
 

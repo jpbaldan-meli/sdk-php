@@ -28,7 +28,7 @@ class PointOfInteraction
     public array|object|null $transaction_data;
 
     /** @var Location|array|null Location (state_id, source) informed for tax classification. */
-    public array|object|null $location;
+    public array|object|null $location = null;
 
     private $map = [
         "application_data" => "MercadoPago\Resources\Payment\ApplicationData",

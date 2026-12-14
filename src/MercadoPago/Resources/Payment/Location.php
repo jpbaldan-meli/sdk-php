@@ -10,8 +10,8 @@ namespace MercadoPago\Resources\Payment;
 class Location
 {
     /** State or province identifier (e.g. "AR-B", "MX-DIF"). */
-    public ?string $state_id;
+    public ?string $state_id = null;
 
     /** Origin of the state: "collector", "payer", "store" or "shipment". */
-    public ?string $source;
+    public ?string $source = null;
 }

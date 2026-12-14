@@ -107,8 +107,10 @@ class RequestOptions
      * $options->setCustomHeaders(["X-Expand-Response-Nodes" => "gateway.reference"]); // name => value pairs
      * ```
      *
-     * Name => value pairs are converted to "Name: value" lines when the request is built;
-     * names must be non-empty without ':' or line breaks and values must not contain line breaks.
+     * When the request is built, a value that already is a "Name: value" line is sent unchanged
+     * (whatever its key, as before 3.18.0); any other value with a string key is sent as "Key: value".
+     * For those Key => value entries the key must be non-empty without ':' or line breaks and the
+     * value must not contain line breaks; otherwise an \InvalidArgumentException is thrown on send.
      *
      * @param array<int|string,string> $custom_headers
      */
